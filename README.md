@@ -32,8 +32,8 @@ microphone and get real feedback. Built for the Pollinations community quest
 
 ## How it uses Pollinations
 
-- Text model `openai/gpt-5.4-nano` for the coaching feedback (free public tier
-  without a key, or the visitor's own balance when connected).
+- Text model `openai/gpt-5.4-nano` for the coaching feedback, billed to the
+  visitor's connected Pollinations balance (Pollinations Pay).
 - Transcription `openai/whisper-large-v3` and TTS `openai/tts-1` when the
   visitor connects their own Pollinations account via the `<polli-connect>`
   drop-in (Bring Your Own Pollen — never asks for a pasted key).
@@ -43,4 +43,5 @@ microphone and get real feedback. Built for the Pollinations community quest
 ## Run it
 
 Open `index.html` in a browser (microphone permission needed), or visit the
-live URL above. No build step, no server, no key required.
+live URL above. No build step, no server. Sign in with Pollinations to run
+the AI feedback on your own balance (Pollinations Pay).

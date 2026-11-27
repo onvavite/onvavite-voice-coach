@@ -142,16 +142,16 @@
     </nav>
   </div>
   <h1>Speak it. Sing it. <span class="rb">Nail it.</span></h1>
-  <p class="mast-sub">Practise speaking or singing into your microphone and get real feedback: <strong>live transcription, pronunciation scoring, pitch tracking</strong> and AI coaching — powered by Pollinations models, from your own balance when you connect.</p>
+  <p class="mast-sub">Practise speaking or singing into your microphone and get real feedback: <strong>live transcription, pronunciation scoring, pitch tracking</strong> and AI coaching — powered by Pollinations models. Sign in with Pollinations (Pollinations Pay) and the AI feedback is billed to your own balance.</p>
   <div class="trail" aria-hidden="true"></div>
 </header>
 
 <main>
   <div class="card" id="connectCard">
-    <div class="card-head"><h2>Your balance, optional</h2><span class="num">01 / CONNECT</span></div>
-    <p class="hint">Connect your Pollinations account to use Pollinations transcription &amp; TTS from your own balance. Without connecting, the app still works: live transcription runs in your browser (Chrome/Edge) and feedback uses the free public text tier.</p>
+    <div class="card-head"><h2>Sign in with Pollinations</h2><span class="num">01 / CONNECT</span></div>
+    <p class="hint">Sign in with Pollinations to unlock the AI feedback: transcription, TTS and coaching run on Pollinations models, billed to your own balance (Pollinations Pay). Without signing in you can still try the tuner and the in-browser live transcription — AI feedback needs a connected account.</p>
     <polli-connect app-key="pk_GHs6EvSVew8Yr9lP" budget="10" expiry="7"></polli-connect>
-    <p id="connStatus">○ Not connected — free in-browser transcription + free public text tier.</p>
+    <p id="connStatus">○ Not connected — sign in to unlock AI feedback on your own Pollinations balance.</p>
   </div>
 
   <div class="tabs" role="tablist">
@@ -198,7 +198,7 @@
     <div class="feedback" id="speakFeedback"></div>
     <details class="howto">
       <summary>How it works</summary>
-      Live transcription uses your browser's built-in speech recognition (Chrome / Edge) — nothing leaves your device. If your browser has none, record first, then transcribe the recording with Pollinations Whisper (needs a connected account). The coach is the Pollinations text model <b>openai/gpt-5.4-nano</b> (~$0.0002 per feedback). "Hear it" uses your device's speech synthesis, or Pollinations TTS when connected.
+      Live transcription uses your browser's built-in speech recognition (Chrome / Edge) — nothing leaves your device. If your browser has none, record first, then transcribe the recording with Pollinations Whisper (needs a connected account). The coach runs on the Pollinations text model <b>openai/gpt-5.4-nano</b>, billed to your connected balance (~$0.0002 per feedback). "Hear it" uses your device's speech synthesis, or Pollinations TTS when connected.
     </details>
   </section>
 
@@ -245,7 +245,7 @@
     <div class="feedback" id="singFeedback"></div>
     <details class="howto">
       <summary>How it works</summary>
-      Pitch is detected live in your browser with an autocorrelation detector on the microphone stream — no audio is uploaded. Each target note is scored from the median pitch you held (±15¢ = in tune, ±40¢ = close). The AI coach (Pollinations text model <b>openai/gpt-5.4-nano</b>, ~$0.0002 per report) turns your pitch log into practice tips.
+      Pitch is detected live in your browser with an autocorrelation detector on the microphone stream — no audio is uploaded. Each target note is scored from the median pitch you held (±15¢ = in tune, ±40¢ = close). The AI coach (Pollinations text model <b>openai/gpt-5.4-nano</b>, billed to your connected balance, ~$0.0002 per report) turns your pitch log into practice tips.
     </details>
   </section>
 </main>
@@ -273,7 +273,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const st = $('connStatus');
     st.textContent = userApiKey
       ? '● Connected — Pollinations transcription & TTS billed to your balance.'
-      : '○ Not connected — free in-browser transcription + free public text tier.';
+      : '○ Not connected — sign in to unlock AI feedback on your own Pollinations balance.';
     st.classList.toggle('on', !!userApiKey);
     $('connectCard').classList.toggle('lit', !!userApiKey);
   });
@@ -291,8 +291,8 @@ function setMode(mode) {
 }
 
 /* ================= Pollinations text helper =================
-   POST chat completions (with the visitor's key when connected, else the
-   free public tier); falls back to the unauthenticated GET endpoint. */
+   POST chat completions (with the visitor's key when connected — Pollinations Pay;
+   falls back to the unauthenticated GET endpoint for a quick try). */
 async function polliText(prompt) {
   const headers = { 'Content-Type': 'application/json' };
   if (userApiKey) headers['Authorization'] = 'Bearer ' + userApiKey;
