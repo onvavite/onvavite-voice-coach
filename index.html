@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Onvavite Voice Coach — practise speaking &amp; singing with AI feedback</title>
+<meta name="description" content="Speak or sing into your mic, get instant feedback: transcription, pronunciation, pitch accuracy and AI coaching. Powered by Pollinations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #fff8ec; --panel: #fffdf6; --panel-2: #fff3d9;
+    --line: #2c2c55; --txt: #1c1a33; --mut: #6b6884; --dim: #9a97ad;
+    --term: #00894f; --pink: #ff9ecf;
+    --rb-red: #ff004c; --rb-orange: #ff8a00; --rb-yellow: #ffee00;
+    --rb-green: #00e436; --rb-blue: #00a8ff; --rb-purple: #7a5cff;
+    --rainbow: linear-gradient(90deg, var(--rb-red), var(--rb-orange), var(--rb-yellow), var(--rb-green), var(--rb-blue), var(--rb-purple));
+  }
+  body {
+    margin: 0; min-height: 100vh; color: var(--txt);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    background:
+      radial-gradient(2px 2px at 12% 22%, #e2d5b0 50%, transparent 51%),
+      radial-gradient(2px 2px at 68% 8%, #e2d5b0 50%, transparent 51%),
+      radial-gradient(1px 1px at 32% 64%, #d4c9a8 50%, transparent 51%),
+      radial-gradient(2px 2px at 84% 42%, #e2d5b0 50%, transparent 51%),
+      radial-gradient(700px 420px at 85% -60px, rgba(122, 92, 255, .10), transparent 60%),
+      radial-gradient(600px 400px at -10% 40%, rgba(0, 168, 255, .10), transparent 60%),
+      var(--bg);
+  }
+  ::selection { background: var(--rb-yellow); color: #111; }
+  button { font: inherit; }
+  button:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--rb-yellow); outline-offset: 2px; }
+  #scanlines { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(0deg, rgba(28,26,51,.05) 0 1px, transparent 1px 3px); }
+  .trail { height: 12px; background: var(--rainbow); background-size: 200% 100%;
+    animation: trail-run 2.4s steps(12) infinite; box-shadow: 0 0 18px rgba(255, 0, 76, .35), 0 0 18px rgba(0, 168, 255, .35); }
+  @keyframes trail-run { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+  .masthead { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 36px 22px 6px; }
+  .mast-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .wordmark { display: flex; align-items: center; gap: 10px; font-family: "Press Start 2P", monospace; font-size: 11px; }
+  .wordmark .px { width: 12px; height: 12px; background: var(--rb-green); box-shadow: 3px 3px 0 #1c1a33, 0 0 12px var(--rb-green); animation: px-blink 1.2s steps(2) infinite; }
+  @keyframes px-blink { 0%, 100% { background: var(--rb-green); } 50% { background: var(--rb-yellow); } }
+  .mast-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mast-links a { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; font-size: 12px; font-weight: 700; color: var(--mut); text-decoration: none; border: 3px solid var(--line); padding: 6px 12px; background: var(--panel); box-shadow: 3px 3px 0 #1c1a33; transition: transform .12s, box-shadow .12s, color .2s; }
+  .mast-links a:hover { color: var(--txt); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1c1a33; }
+  .mast-links a:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #1c1a33; }
+  h1 { font-family: "Press Start 2P", monospace; font-size: clamp(20px, 5vw, 36px); line-height: 1.5; margin: 0 0 18px; }
+  h1 .rb { background: var(--rainbow); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: trail-run 3s steps(12) infinite; }
+  .mast-sub { font-size: 14px; line-height: 1.8; color: var(--mut); max-width: 58ch; margin: 0 0 8px; }
+  .mast-sub strong { color: var(--txt); }
+  main { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 22px 20px; }
+  .card { position: relative; background: var(--panel); border: 3px solid var(--line); box-shadow: 6px 6px 0 #1c1a33; padding: 20px; margin-bottom: 20px; }
+  .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--rainbow); background-size: 200% 100%; animation: trail-run 4s steps(16) infinite; }
+  .card.lit { border-color: var(--term); box-shadow: 6px 6px 0 #1c1a33, 0 0 26px -4px rgba(0, 255, 156, .5); }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .card-head h2 { margin: 0; font-family: "Press Start 2P", monospace; font-size: 11px; line-height: 1.6; }
+  .num { font-size: 10.5px; color: var(--dim); letter-spacing: .08em; flex: none; }
+  .card.lit .num { color: var(--term); }
+  .hint { color: var(--mut); font-size: 13px; line-height: 1.7; margin: 0 0 12px; }
+  #connStatus { color: var(--mut); font-size: 12px; margin-top: 10px; }
+  #connStatus.on { color: var(--term); }
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tabs button { appearance: none; cursor: pointer; border: 3px solid var(--line); background: #fff; color: var(--mut); font-weight: 700; font-size: 14px; padding: 12px 18px; min-height: 48px; box-shadow: 3px 3px 0 #1c1a33; transition: transform .12s, box-shadow .12s, color .15s; }
+  .tabs button:hover { color: var(--txt); }
+  .tabs button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #1c1a33; }
+  .tabs button.on { color: #111; background: var(--rainbow); background-size: 200% 100%; }
+  .field { margin-top: 18px; }
+  .field > label { display: block; font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--mut); margin-bottom: 10px; line-height: 1.6; }
+  select, textarea { width: 100%; background: #fff; color: var(--txt); border: 3px solid var(--line); padding: 12px 14px; font-size: 14px; font-family: "JetBrains Mono", monospace; line-height: 1.6; }
+  select:focus, textarea:focus { outline: none; border-color: var(--rb-blue); box-shadow: 4px 4px 0 #1c1a33, 0 0 0 3px rgba(0, 168, 255, .25); }
+  textarea { min-height: 76px; resize: vertical; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .chip { background: #fff; border: 3px solid var(--line); color: var(--mut); padding: 7px 12px; font-size: 12px; cursor: pointer; text-align: left; box-shadow: 3px 3px 0 #1c1a33; transition: color .15s, border-color .15s, transform .12s, box-shadow .12s; }
+  .chip:hover { color: var(--txt); border-color: var(--rb-yellow); transform: translateY(-2px); box-shadow: 3px 5px 0 #1c1a33; }
+  .chip:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #1c1a33; }
+  .chip.on { color: #111; border-color: #111; background: var(--rb-yellow); }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .btn { appearance: none; cursor: pointer; border: 3px solid var(--line); background: #fff; color: var(--txt); font-weight: 700; font-size: 13px; padding: 12px 16px; min-height: 46px; box-shadow: 3px 3px 0 #1c1a33; transition: transform .12s, box-shadow .12s, border-color .15s; }
+  .btn:hover { border-color: var(--rb-blue); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #1c1a33; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.primary { font-family: "Press Start 2P", monospace; font-size: 12px; color: #111; background: var(--rainbow); background-size: 200% 100%; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger.on { background: var(--rb-red); color: #fff; border-color: #111; animation: rec-blink 1s steps(2) infinite; }
+  @keyframes rec-blink { 0%, 100% { box-shadow: 3px 3px 0 #1c1a33; } 50% { box-shadow: 3px 3px 0 #1c1a33, 0 0 18px 2px rgba(255, 0, 76, .6); } }
+  .btn.wide { flex: 1 1 100%; }
+  #status { color: var(--term); margin-top: 12px; font-size: 12.5px; min-height: 20px; text-align: center; }
+  #status.err { color: var(--rb-red); }
+  .meter { height: 14px; border: 3px solid var(--line); background: #fff; margin-top: 14px; overflow: hidden; }
+  .meter > div { height: 100%; width: 0%; background: var(--rainbow); background-size: 200% 100%; transition: width .08s linear; }
+  .transcript { background: #fff; border: 3px solid var(--line); padding: 14px; margin-top: 14px; font-size: 15px; line-height: 1.8; min-height: 52px; }
+  .transcript .ph { color: var(--dim); }
+  .diff .w-ok { background: rgba(0, 228, 54, .25); border-bottom: 2px solid var(--rb-green); }
+  .diff .w-bad { background: rgba(255, 0, 76, .18); border-bottom: 2px solid var(--rb-red); }
+  .diff .w-miss { background: rgba(255, 138, 0, .2); border-bottom: 2px dashed var(--rb-orange); text-decoration: line-through; }
+  .score { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .score .box { flex: 1 1 120px; border: 3px solid var(--line); background: #fff; padding: 12px; text-align: center; box-shadow: 3px 3px 0 #1c1a33; }
+  .score .box b { display: block; font-family: "Press Start 2P", monospace; font-size: 20px; margin-bottom: 6px; }
+  .score .box span { font-size: 11px; color: var(--mut); }
+  .feedback { background: var(--panel-2); border: 3px solid var(--line); padding: 16px; margin-top: 14px; font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; }
+  .feedback:empty { display: none; }
+  .tuner { text-align: center; padding: 8px 0 2px; }
+  .tuner .note { font-family: "Press Start 2P", monospace; font-size: 44px; line-height: 1.2; }
+  .tuner .freq { font-size: 13px; color: var(--mut); margin-top: 4px; }
+  .tuner .cents { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .tunerbar { position: relative; height: 22px; border: 3px solid var(--line); background: #fff; margin: 14px 0 4px; }
+  .tunerbar .zone { position: absolute; top: 0; bottom: 0; background: rgba(0, 228, 54, .3); left: 40%; width: 20%; }
+  .tunerbar .needle { position: absolute; top: -4px; bottom: -4px; width: 4px; background: var(--rb-red); left: 50%; margin-left: -2px; transition: left .06s linear; }
+  .tunerbar .mid { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); left: 50%; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+  #pitchCanvas { width: 100%; height: 120px; border: 3px solid var(--line); background: #fff; margin-top: 14px; display: block; }
+  table.notes { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  table.notes th, table.notes td { border: 2px solid var(--line); padding: 8px; text-align: center; background: #fff; }
+  table.notes th { background: var(--panel-2); font-size: 11px; }
+  .pill { display: inline-block; padding: 2px 8px; font-weight: 700; font-size: 12px; border: 2px solid var(--line); }
+  .pill.good { background: var(--rb-green); }
+  .pill.mid { background: var(--rb-yellow); }
+  .pill.bad { background: var(--rb-red); color: #fff; }
+  audio { width: 100%; margin-top: 12px; }
+  .hidden { display: none !important; }
+  footer { position: relative; z-index: 1; text-align: center; color: var(--mut); font-size: 12px; padding: 24px 16px 36px; line-height: 1.8; }
+  footer a { color: var(--term); }
+  footer .sig { font-family: "Press Start 2P", monospace; font-size: 9px; letter-spacing: .06em; color: var(--dim); margin-top: 16px; line-height: 2; }
+  details.howto { margin-top: 10px; font-size: 12.5px; color: var(--mut); line-height: 1.8; }
+  details.howto summary { cursor: pointer; color: var(--txt); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="scanlines" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="mast-top">
+    <div class="wordmark"><span class="px"></span>ONVAVITE&nbsp;·&nbsp;VOICE&nbsp;COACH</div>
+    <nav class="mast-links">
+      <a href="https://pollinations.ai" target="_blank" rel="noopener">Pollinations ↗</a>
+      <a href="https://pollinations.ai/apps" target="_blank" rel="noopener">More apps ↗</a>
+    </nav>
+  </div>
+  <h1>Speak it. Sing it. <span class="rb">Nail it.</span></h1>
+  <p class="mast-sub">Practise speaking or singing into your microphone and get real feedback: <strong>live transcription, pronunciation scoring, pitch tracking</strong> and AI coaching — powered by Pollinations models, from your own balance when you connect.</p>
+  <div class="trail" aria-hidden="true"></div>
+</header>
+
+<main>
+  <div class="card" id="connectCard">
+    <div class="card-head"><h2>Your balance, optional</h2><span class="num">01 / CONNECT</span></div>
+    <p class="hint">Connect your Pollinations account to use Pollinations transcription &amp; TTS from your own balance. Without connecting, the app still works: live transcription runs in your browser (Chrome/Edge) and feedback uses the free public text tier.</p>
+    <polli-connect app-key="pk_GHs6EvSVew8Yr9lP" budget="10" expiry="7"></polli-connect>
+    <p id="connStatus">○ Not connected — free in-browser transcription + free public text tier.</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabSpeak" class="on" onclick="setMode('speak')">🎤 SPEAK</button>
+    <button type="button" id="tabSing" onclick="setMode('sing')">🎵 SING</button>
+  </div>
+
+  <!-- ================= SPEAK ================= -->
+  <section class="card" id="speakCard">
+    <div class="card-head"><h2>Speak — pronunciation practice</h2><span class="num">02 / SPEAK</span></div>
+    <p class="hint">Pick a phrase (or write your own), listen to it, then say it into your mic. The app transcribes what you said, compares it word by word with the target, and an AI coach scores your pronunciation.</p>
+
+    <div class="field">
+      <label>Language</label>
+      <select id="speakLang" onchange="onLangChange()">
+        <option value="en-US">English (US)</option>
+        <option value="fr-FR">Français</option>
+        <option value="es-ES">Español</option>
+        <option value="de-DE">Deutsch</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Target phrase — say this</label>
+      <textarea id="targetPhrase">The quick brown fox jumps over the lazy dog.</textarea>
+    </div>
+    <div class="chips" id="phraseChips"></div>
+
+    <div class="btnrow">
+      <button type="button" class="btn" id="hearBtn" onclick="hearTarget()">🔊 Hear it</button>
+      <button type="button" class="btn danger" id="recBtn" onclick="toggleRecord()">● Record</button>
+      <button type="button" class="btn" id="stopBtn" onclick="stopAll()" disabled>■ Stop</button>
+    </div>
+    <div class="meter" aria-hidden="true"><div id="levelBar"></div></div>
+    <div class="transcript" id="liveTranscript"><span class="ph">Your live transcription will appear here while you speak…</span></div>
+    <audio id="player" controls class="hidden"></audio>
+
+    <div class="btnrow">
+      <button type="button" class="btn primary wide" id="feedbackBtn" onclick="getSpeakFeedback()" disabled>✦ GET AI FEEDBACK</button>
+    </div>
+    <div id="speakStatus" class="status"></div>
+    <div class="score hidden" id="speakScore"></div>
+    <div class="transcript diff hidden" id="wordDiff"></div>
+    <div class="feedback" id="speakFeedback"></div>
+    <details class="howto">
+      <summary>How it works</summary>
+      Live transcription uses your browser's built-in speech recognition (Chrome / Edge) — nothing leaves your device. If your browser has none, record first, then transcribe the recording with Pollinations Whisper (needs a connected account). The coach is the Pollinations text model <b>openai/gpt-5.4-nano</b> (~$0.0002 per feedback). "Hear it" uses your device's speech synthesis, or Pollinations TTS when connected.
+    </details>
+  </section>
+
+  <!-- ================= SING ================= -->
+  <section class="card hidden" id="singCard">
+    <div class="card-head"><h2>Sing — pitch practice</h2><span class="num">02 / SING</span></div>
+    <p class="hint">Sing the notes shown. The tuner tracks your pitch live (in your browser, no audio uploaded) and tells you exactly how many cents sharp or flat you are — like the OnKey idea, but in the browser.</p>
+
+    <div class="field">
+      <label>Exercise</label>
+      <select id="exercise" onchange="onExerciseChange()">
+        <option value="twinkle">Twinkle Twinkle Little Star</option>
+        <option value="birthday">Happy Birthday</option>
+        <option value="ode">Ode to Joy</option>
+        <option value="scale">C major scale (up &amp; down)</option>
+        <option value="hold">Hold one note (A4 · 440 Hz)</option>
+      </select>
+    </div>
+
+    <div class="tuner">
+      <div class="note" id="tunerNote">—</div>
+      <div class="freq" id="tunerFreq">Press START and sing into your mic</div>
+      <div class="cents" id="tunerCents">&nbsp;</div>
+      <div class="tunerbar"><div class="zone"></div><div class="mid"></div><div class="needle" id="needle"></div></div>
+      <div class="scale"><span>−50¢ flat</span><span>in tune</span><span>+50¢ sharp</span></div>
+    </div>
+    <canvas id="pitchCanvas" width="780" height="120"></canvas>
+
+    <div class="btnrow">
+      <button type="button" class="btn primary" id="singStartBtn" onclick="startSing()">▶ START EXERCISE</button>
+      <button type="button" class="btn" id="singStopBtn" onclick="stopSing()" disabled>■ Stop</button>
+      <button type="button" class="btn" id="singHearBtn" onclick="hearExercise()">🔊 Hear the melody</button>
+    </div>
+    <div id="singStatus" class="status"></div>
+    <div id="singProgress" class="hint" style="margin-top:10px"></div>
+    <table class="notes hidden" id="noteTable">
+      <thead><tr><th>#</th><th>Target</th><th>You sang</th><th>Off by</th><th>Verdict</th></tr></thead>
+      <tbody id="noteTableBody"></tbody>
+    </table>
+    <div class="score hidden" id="singScore"></div>
+    <div class="btnrow">
+      <button type="button" class="btn primary wide hidden" id="singFeedbackBtn" onclick="getSingFeedback()">✦ GET AI COACHING</button>
+    </div>
+    <div class="feedback" id="singFeedback"></div>
+    <details class="howto">
+      <summary>How it works</summary>
+      Pitch is detected live in your browser with an autocorrelation detector on the microphone stream — no audio is uploaded. Each target note is scored from the median pitch you held (±15¢ = in tune, ±40¢ = close). The AI coach (Pollinations text model <b>openai/gpt-5.4-nano</b>, ~$0.0002 per report) turns your pitch log into practice tips.
+    </details>
+  </section>
+</main>
+
+<footer>
+  Built by <b>Onvavite</b> · Transcription, TTS &amp; coaching via Pollinations · Mic audio stays in your browser unless you ask for a Pollinations transcription.<br>
+  <a href="https://pollinations.ai/?ref=badge"><img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai" style="margin-top:10px;"></a><br>
+  <a href="https://pollinations.ai/apps">More apps on Pollinations</a> · <a href="https://enter.pollinations.ai">Pollinations</a>
+  <div class="sig">VOICE COACH · SPEAK &amp; SING · INSERT COIN · 2026</div>
+</footer>
+
+<script>
+'use strict';
+/* ================= shared state ================= */
+let userApiKey = null;
+const TEXT_MODEL = 'openai/gpt-5.4-nano';
+const TRANSCRIBE_MODEL = 'openai/whisper-large-v3';
+const TTS_MODEL = 'openai/tts-1';
+const $ = id => document.getElementById(id);
+
+window.addEventListener('DOMContentLoaded', () => {
+  const connect = document.querySelector('polli-connect');
+  if (connect) connect.addEventListener('change', () => {
+    userApiKey = connect.apiKey || null;
+    const st = $('connStatus');
+    st.textContent = userApiKey
+      ? '● Connected — Pollinations transcription & TTS billed to your balance.'
+      : '○ Not connected — free in-browser transcription + free public text tier.';
+    st.classList.toggle('on', !!userApiKey);
+    $('connectCard').classList.toggle('lit', !!userApiKey);
+  });
+  buildPhraseChips();
+  drawPitchCanvas();
+});
+
+/* ================= mode tabs ================= */
+function setMode(mode) {
+  $('tabSpeak').classList.toggle('on', mode === 'speak');
+  $('tabSing').classList.toggle('on', mode === 'sing');
+  $('speakCard').classList.toggle('hidden', mode !== 'speak');
+  $('singCard').classList.toggle('hidden', mode !== 'sing');
+  if (mode === 'sing') stopAll(); else stopSing();
+}
+
+/* ================= Pollinations text helper =================
+   POST chat completions (with the visitor's key when connected, else the
+   free public tier); falls back to the unauthenticated GET endpoint. */
+async function polliText(prompt) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (userApiKey) headers['Authorization'] = 'Bearer ' + userApiKey;
+  try {
+    const r = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+      method: 'POST', headers,
+      body: JSON.stringify({ model: TEXT_MODEL, messages: [{ role: 'user', content: prompt }], max_tokens: 500, temperature: 0.7 })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!out) throw new Error('empty reply');
+    return out.trim();
+  } catch (e) {
+    const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=' + encodeURIComponent(TEXT_MODEL));
+    if (!r.ok) throw new Error('Pollinations text API failed (HTTP ' + r.status + ')');
+    return (await r.text()).trim();
+  }
+}
+
+/* ================= SPEAK ================= */
+const PHRASES = {
+  'en-US': [
+    'The quick brown fox jumps over the lazy dog.',
+    'She sells seashells by the seashore.',
+    'Practice makes perfect, so keep speaking every day.',
+    'How much wood would a woodchuck chuck if a woodchuck could chuck wood?'
+  ],
+  'fr-FR': [
+    "Bonjour, je voudrais un café s'il vous plaît.",
+    'Les chaussettes de l’archiduchesse sont-elles sèches ?',
+    'Je parle français tous les jours pour m’améliorer.',
+    'Un chasseur sachant chasser doit savoir chasser sans son chien.'
+  ],
+  'es-ES': [
+    'Buenos días, ¿cómo estás hoy?',
+    'Tres tristes tigres tragaban trigo en un trigal.',
+    'Quiero practicar mi español todos los días.'
+  ],
+  'de-DE': [
+    'Guten Morgen, wie geht es dir heute?',
+    'Fischers Fritz fischt frische Fische.',
+    'Ich übe jeden Tag Deutsch, um besser zu werden.'
+  ]
+};
+let recState = { mediaRecorder: null, chunks: [], stream: null, audioCtx: null, analyser: null, raf: null, recog: null, listening: false, recording: false, transcript: '', finalTranscript: '', startTime: 0, durationSec: 0, audioBlob: null, audioUrl: null };
+
+function buildPhraseChips() {
+  const wrap = $('phraseChips'); wrap.innerHTML = '';
+  PHRASES[$('speakLang').value].forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button';
+    b.textContent = p.length > 56 ? p.slice(0, 56) + '…' : p;
+    b.onclick = () => { $('targetPhrase').value = p; };
+    wrap.appendChild(b);
+  });
+}
+function onLangChange() { buildPhraseChips(); $('targetPhrase').value = PHRASES[$('speakLang').value][0]; resetSpeakResults(); }
+
+function setSpeakStatus(msg, isErr) {
+  const el = $('speakStatus'); el.textContent = msg || '';
+  el.classList.toggle('err', !!isErr);
+}
+function resetSpeakResults() {
+  $('speakScore').classList.add('hidden'); $('speakScore').innerHTML = '';
+  $('wordDiff').classList.add('hidden'); $('wordDiff').innerHTML = '';
+  $('speakFeedback').textContent = '';
+  $('feedbackBtn').disabled = true;
+  $('liveTranscript').innerHTML = '<span class="ph">Your live transcription will appear here while you speak…</span>';
+}
+
+async function hearTarget() {
+  const text = $('targetPhrase').value.trim();
+  if (!text) { setSpeakStatus('Type a target phrase first.', true); return; }
+  if (userApiKey) {
+    try {
+      const r = await fetch('https://gen.pollinations.ai/v1/audio/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + userApiKey },
+        body: JSON.stringify({ model: TTS_MODEL, input: text, voice: 'nova', response_format: 'mp3' })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const blob = await r.blob();
+      new Audio(URL.createObjectURL(blob)).play();
+      setSpeakStatus('Playing the target phrase (Pollinations TTS).');
+      return;
+    } catch (e) { setSpeakStatus('Pollinations TTS failed — falling back to your device voice.', true); }
+  }
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = $('speakLang').value;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setSpeakStatus('Playing the target phrase (device voice).');
+  } else setSpeakStatus('No speech synthesis available in this browser.', true);
+}
+
+function startLevelMeter(stream) {
+  recState.audioCtx = recState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const src = recState.audioCtx.createMediaStreamSource(stream);
+  recState.analyser = recState.audioCtx.createAnalyser();
+  recState.analyser.fftSize = 512;
+  src.connect(recState.analyser);
+  const data = new Uint8Array(recState.analyser.fftSize);
+  const tick = () => {
+    if (!recState.recording && !recState.listening) { $('levelBar').style.width = '0%'; return; }
+    recState.analyser.getByteTimeDomainData(data);
+    let peak = 0;
+    for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128) / 128);
+    $('levelBar').style.width = Math.min(100, Math.round(peak * 160)) + '%';
+    recState.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function startLiveRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return false;
+  try {
+    const recog = new SR();
+    recog.lang = $('speakLang').value;
+    recog.interimResults = true;
+    recog.continuous = true;
+    recog.maxAlternatives = 1;
+    recState.transcript = ''; recState.finalTranscript = '';
+    recog.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) recState.finalTranscript += t + ' ';
+        else interim += t;
+      }
+      recState.transcript = (recState.finalTranscript + interim).trim();
+      $('liveTranscript').textContent = recState.transcript || 'Listening…';
+    };
+    recog.onerror = ev => {
+      if (ev.error === 'not-allowed') setSpeakStatus('Microphone / speech access denied — allow the mic and try again.', true);
+      else if (ev.error !== 'aborted' && ev.error !== 'no-speech') setSpeakStatus('Live transcription error: ' + ev.error + '. You can still record and transcribe with Pollinations.', true);
+    };
+    recog.onend = () => { if (recState.listening) { try { recog.start(); } catch (e) {} } };
+    recog.start();
+    recState.recog = recog;
+    recState.listening = true;
+    return true;
+  } catch (e) { return false; }
+}
+
+async function toggleRecord() {
+  if (recState.recording) { stopAll(); return; }
+  resetSpeakResults();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    setSpeakStatus('Could not access the microphone: ' + (e && e.message ? e.message : e), true);
+    return;
+  }
+  recState.stream = stream;
+  recState.recording = true;
+  recState.startTime = Date.now();
+  recState.chunks = [];
+  recState.audioBlob = null;
+  startLevelMeter(stream);
+  const live = startLiveRecognition();
+  try {
+    const mr = new MediaRecorder(stream);
+    mr.ondataavailable = ev => { if (ev.data && ev.data.size) recState.chunks.push(ev.data); };
+    mr.onstop = () => {
+      recState.audioBlob = new Blob(recState.chunks, { type: mr.mimeType || 'audio/webm' });
+      if (recState.audioUrl) URL.revokeObjectURL(recState.audioUrl);
+      recState.audioUrl = URL.createObjectURL(recState.audioBlob);
+      const p = $('player'); p.src = recState.audioUrl; p.classList.remove('hidden');
+      maybeEnableFeedback();
+    };
+    mr.start(250);
+    recState.mediaRecorder = mr;
+  } catch (e) { setSpeakStatus('Recording failed in this browser: ' + e.message, true); }
+  $('recBtn').textContent = '■ Stop recording';
+  $('recBtn').classList.add('on');
+  $('stopBtn').disabled = false;
+  $('liveTranscript').innerHTML = live ? 'Listening… speak now.' : 'Recording… live transcription is not supported in this browser — record, then use the Pollinations transcription button below.';
+  setSpeakStatus(live ? 'Recording — live transcription on.' : 'Recording — no live transcription in this browser.');
+  if (!live) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; b.id = 'polliTranscribeBtn';
+    b.textContent = '✎ Transcribe recording with Pollinations';
+    b.onclick = transcribeRecording;
+    $('speakStatus').after(b);
+  }
+}
+
+function stopAll() {
+  if (recState.recog) { try { recState.recog.abort(); } catch (e) {} recState.recog = null; }
+  recState.listening = false;
+  if (recState.mediaRecorder && recState.mediaRecorder.state !== 'inactive') { try { recState.mediaRecorder.stop(); } catch (e) {} }
+  recState.recording = false;
+  recState.durationSec = (Date.now() - recState.startTime) / 1000;
+  if (recState.stream) { recState.stream.getTracks().forEach(t => t.stop()); recState.stream = null; }
+  if (recState.raf) cancelAnimationFrame(recState.raf);
+  $('levelBar').style.width = '0%';
+  $('recBtn').textContent = '● Record';
+  $('recBtn').classList.remove('on');
+  $('stopBtn').disabled = true;
+  const pb = $('polliTranscribeBtn'); if (pb) pb.remove();
+  maybeEnableFeedback();
+  if (recState.transcript) setSpeakStatus('Recorded ' + recState.durationSec.toFixed(1) + ' s. Press GET AI FEEDBACK.');
+}
+
+function maybeEnableFeedback() {
+  $('feedbackBtn').disabled = !(recState.transcript && recState.transcript.trim().length > 0);
+}
+
+async function transcribeRecording() {
+  if (!recState.audioBlob) { setSpeakStatus('No recording yet.', true); return; }
+  if (!userApiKey) { setSpeakStatus('Connect your Pollinations account above to transcribe with Whisper — or use live transcription in Chrome/Edge.', true); return; }
+  setSpeakStatus('Transcribing with Pollinations Whisper…');
+  const fd = new FormData();
+  fd.append('file', recState.audioBlob, 'recording.webm');
+  fd.append('model', TRANSCRIBE_MODEL);
+  fd.append('language', $('speakLang').value.slice(0, 2));
+  try {
+    const r = await fetch('https://gen.pollinations.ai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + userApiKey },
+      body: fd
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    recState.transcript = (j.text || '').trim();
+    $('liveTranscript').textContent = recState.transcript || '(empty transcript)';
+    maybeEnableFeedback();
+    setSpeakStatus(recState.transcript ? 'Transcribed. Press GET AI FEEDBACK.' : 'Transcription came back empty — try speaking louder or closer to the mic.', !recState.transcript);
+  } catch (e) {
+    setSpeakStatus('Pollinations transcription failed: ' + e.message, true);
+  }
+}
+
+/* word-by-word diff: LCS alignment of target vs transcript words */
+function wordDiffHTML(target, said) {
+  const norm = s => s.toLowerCase().replace(/[.,!?;:'"“”‘’«»¿¡]/g, '').split(/\s+/).filter(Boolean);
+  const t = norm(target), s = norm(said);
+  const m = t.length, n = s.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--)
+    dp[i][j] = t[i] === s[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, html = '', matched = 0;
+  while (i < m && j < n) {
+    if (t[i] === s[j]) { html += '<span class="w-ok">' + esc(t[i]) + '</span> '; matched++; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { html += '<span class="w-miss">' + esc(t[i]) + '</span> '; i++; }
+    else { html += '<span class="w-bad">' + esc(s[j]) + '</span> '; j++; }
+  }
+  while (i < m) { html += '<span class="w-miss">' + esc(t[i]) + '</span> '; i++; }
+  while (j < n) { html += '<span class="w-bad">' + esc(s[j]) + '</span> '; j++; }
+  return { html, matched, total: m };
+}
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+async function getSpeakFeedback() {
+  const target = $('targetPhrase').value.trim();
+  const said = (recState.transcript || '').trim();
+  if (!target || !said) { setSpeakStatus('Record yourself saying the target phrase first.', true); return; }
+  const btn = $('feedbackBtn'); btn.disabled = true; btn.textContent = '✦ ANALYSING…';
+  setSpeakStatus('Asking the Pollinations coach…');
+  const d = wordDiffHTML(target, said);
+  const wordScore = d.total ? Math.round(100 * d.matched / d.total) : 0;
+  const words = said.split(/\s+/).filter(Boolean).length;
+  const wpm = recState.durationSec > 0 ? Math.round(words / (recState.durationSec / 60)) : 0;
+  const el = $('wordDiff');
+  el.innerHTML = '<b>Target vs what you said:</b><br>' + d.html +
+    '<br><span style="font-size:12px;color:var(--mut)">green = matched · <span class="w-miss">struck = missed target word</span> · <span class="w-bad">red = extra / different word</span></span>';
+  el.classList.remove('hidden');
+  const sc = $('speakScore');
+  sc.innerHTML =
+    '<div class="box"><b>' + wordScore + '%</b><span>words matched</span></div>' +
+    '<div class="box"><b>' + words + '</b><span>words said</span></div>' +
+    '<div class="box"><b>' + (wpm || '—') + '</b><span>words / minute</span></div>' +
+    '<div class="box"><b>' + recState.durationSec.toFixed(1) + 's</b><span>recording</span></div>';
+  sc.classList.remove('hidden');
+  const prompt = 'You are a friendly pronunciation coach. The student was asked to say this target sentence (' + $('speakLang').value + '): "' + target + '". ' +
+    'The transcription of what they actually said is: "' + said + '". ' +
+    'Word match score: ' + wordScore + '%. Speaking pace: ' + wpm + ' words per minute. ' +
+    'Give short, encouraging feedback in English (max 120 words): 1) what sounded right, 2) the words that were probably mispronounced (compare target vs transcript), ' +
+    '3) one concrete tip to improve (mouth shape, stress, or a minimal-pair drill). Do not repeat the whole transcript. Be specific, not generic.';
+  try {
+    const fb = await polliText(prompt);
+    $('speakFeedback').textContent = fb;
+    setSpeakStatus('Done — feedback from Pollinations (' + TEXT_MODEL + ', ~$0.0002).');
+  } catch (e) {
+    $('speakFeedback').textContent = '';
+    setSpeakStatus('AI feedback failed: ' + e.message + ' — the word-match score above still stands.', true);
+  }
+  btn.disabled = false; btn.textContent = '✦ GET AI FEEDBACK';
+}
+
+/* ================= SING ================= */
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+const freqToMidi = f => 69 + 12 * Math.log2(f / 440);
+function midiName(m) { return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+
+const EXERCISES = {
+  twinkle: { label: 'Twinkle Twinkle Little Star', notes: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60], secPerNote: 1.1 },
+  birthday: { label: 'Happy Birthday', notes: [67, 67, 69, 67, 72, 71, 67, 67, 69, 67, 74, 72, 67, 67, 79, 76, 72, 71, 69, 77, 77, 76, 72, 74, 72], secPerNote: 0.9 },
+  ode: { label: 'Ode to Joy', notes: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62, 64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 62, 60], secPerNote: 0.8 },
+  scale: { label: 'C major scale (up & down)', notes: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60], secPerNote: 1.2 },
+  hold: { label: 'Hold one note (A4 · 440 Hz)', notes: [69, 69, 69, 69, 69, 69], secPerNote: 1.5 }
+};
+let sing = { stream: null, audioCtx: null, analyser: null, buf: null, raf: null, running: false, ex: null, noteIdx: -1, noteStart: 0, samples: [], results: [], trace: [], lastFreq: null };
+
+function setSingStatus(msg, isErr) {
+  const el = $('singStatus'); el.textContent = msg || '';
+  el.classList.toggle('err', !!isErr);
+}
+function onExerciseChange() {
+  $('singFeedback').textContent = '';
+  $('noteTable').classList.add('hidden');
+  $('singScore').classList.add('hidden');
+  $('singFeedbackBtn').classList.add('hidden');
+  $('singProgress').textContent = '';
+}
+
+/* autocorrelation pitch detection (time-domain, standard algorithm) */
+function detectPitch(analyser, buf) {
+  analyser.getFloatTimeDomainData(buf);
+  let rms = 0;
+  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.012) return null; // too quiet
+  const sr = sing.audioCtx.sampleRate;
+  let bestOffset = -1, bestCorr = 0;
+  const maxOffset = Math.floor(sr / 65);   // lowest ~65 Hz
+  const minOffset = Math.floor(sr / 1000); // highest ~1000 Hz
+  for (let off = minOffset; off <= maxOffset; off++) {
+    let corr = 0;
+    for (let i = 0; i < buf.length - off; i++) corr += buf[i] * buf[i + off];
+    corr /= (buf.length - off);
+    if (corr > bestCorr) { bestCorr = corr; bestOffset = off; }
+  }
+  if (bestOffset < 0 || bestCorr < 0.25) return null;
+  // parabolic interpolation around the peak for sub-sample accuracy
+  let shift = 0;
+  if (bestOffset > minOffset && bestOffset < maxOffset) {
+    const c = (i => { let s = 0; for (let k = 0; k < buf.length - i; k++) s += buf[k] * buf[k + i]; return s / (buf.length - i); });
+    const y0 = c(bestOffset - 1), y1 = c(bestOffset), y2 = c(bestOffset + 1);
+    const d = y0 - 2 * y1 + y2;
+    if (d !== 0) shift = 0.5 * (y0 - y2) / d;
+  }
+  return sr / (bestOffset + shift);
+}
+
+function median(a) {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y);
+  return s[Math.floor(s.length / 2)];
+}
+
+function drawPitchCanvas() {
+  const cv = $('pitchCanvas'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#e8e2cf'; ctx.lineWidth = 1;
+  for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  if (!sing.ex) { ctx.fillStyle = '#9a97ad'; ctx.font = '13px monospace'; ctx.fillText('Pitch trace — press START EXERCISE and sing', 14, 24); return; }
+  const notes = sing.ex.notes;
+  const lo = Math.min(...notes) - 2, hi = Math.max(...notes) + 2;
+  const yOf = m => H - ((m - lo) / (hi - lo)) * (H - 16) - 8;
+  // target melody line
+  ctx.strokeStyle = '#00a8ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+  notes.forEach((n, i) => { const x = 20 + (i + 0.5) * ((W - 40) / notes.length); i ? ctx.lineTo(x, yOf(n)) : ctx.moveTo(x, yOf(n)); });
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#00a8ff'; ctx.font = 'bold 11px monospace';
+  notes.forEach((n, i) => { const x = 20 + (i + 0.5) * ((W - 40) / notes.length); ctx.fillText(midiName(n), x - 8, yOf(n) - 6); });
+  // sung trace
+  const tr = sing.trace;
+  if (tr.length > 1) {
+    ctx.strokeStyle = '#ff004c'; ctx.lineWidth = 2; ctx.beginPath();
+    tr.forEach((p, i) => { const x = 20 + (i / Math.max(1, tr.length - 1)) * (W - 40); i ? ctx.lineTo(x, yOf(p)) : ctx.moveTo(x, yOf(p)); });
+    ctx.stroke();
+  }
+}
+
+async function startSing() {
+  stopSing(true);
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+  } catch (e) {
+    setSingStatus('Could not access the microphone: ' + (e && e.message ? e.message : e), true);
+    return;
+  }
+  sing.stream = stream;
+  sing.audioCtx = sing.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (sing.audioCtx.state === 'suspended') await sing.audioCtx.resume();
+  const src = sing.audioCtx.createMediaStreamSource(stream);
+  sing.analyser = sing.audioCtx.createAnalyser();
+  sing.analyser.fftSize = 2048;
+  src.connect(sing.analyser);
+  sing.buf = new Float32Array(sing.analyser.fftSize);
+  sing.ex = EXERCISES[$('exercise').value];
+  sing.noteIdx = 0; sing.noteStart = performance.now();
+  sing.samples = []; sing.results = []; sing.trace = [];
+  sing.running = true;
+  $('singStartBtn').disabled = true;
+  $('singStopBtn').disabled = false;
+  $('singFeedbackBtn').classList.add('hidden');
+  $('singFeedback').textContent = '';
+  $('noteTable').classList.add('hidden');
+  $('singScore').classList.add('hidden');
+  setSingStatus('Exercise: ' + sing.ex.label + ' — sing each note as it lights up.');
+  updateSingProgress();
+  drawPitchCanvas();
+  singLoop();
+}
+
+function updateSingProgress() {
+  const ex = sing.ex;
+  const cur = ex.notes.map((n, i) =>
+    i === sing.noteIdx ? '[' + midiName(n) + ']' : (i < sing.noteIdx ? midiName(n) : '·')).join(' ');
+  $('singProgress').textContent = 'Now: ' + midiName(ex.notes[sing.noteIdx]) + '  (' + (sing.noteIdx + 1) + '/' + ex.notes.length + ')   ' + cur;
+}
+
+function finishNote() {
+  const target = sing.ex.notes[sing.noteIdx];
+  const med = median(sing.samples);
+  let cents = null, sungName = '—';
+  if (med) { cents = Math.round(1200 * Math.log2(med / midiToFreq(target))); sungName = midiName(Math.round(freqToMidi(med))); }
+  sing.results.push({ target, targetName: midiName(target), sungName, cents });
+  sing.noteIdx++;
+  sing.samples = [];
+  sing.noteStart = performance.now();
+  if (sing.noteIdx >= sing.ex.notes.length) { finishExercise(); return; }
+  updateSingProgress();
+}
+
+function singLoop() {
+  if (!sing.running) return;
+  const f = detectPitch(sing.analyser, sing.buf);
+  sing.lastFreq = f;
+  const target = sing.ex.notes[sing.noteIdx];
+  if (f) {
+    const midi = freqToMidi(f);
+    sing.trace.push(midi);
+    if (sing.trace.length > 400) sing.trace.shift();
+    sing.samples.push(f);
+    $('tunerNote').textContent = midiName(Math.round(midi));
+    $('tunerFreq').textContent = f.toFixed(1) + ' Hz · target ' + midiName(target) + ' ' + midiToFreq(target).toFixed(1) + ' Hz';
+    const cents = Math.round(1200 * Math.log2(f / midiToFreq(target)));
+    const c = Math.max(-50, Math.min(50, cents));
+    $('needle').style.left = (50 + c) + '%';
+    const el = $('tunerCents');
+    el.textContent = (cents > 0 ? '+' : '') + cents + '¢ ' + (Math.abs(cents) <= 15 ? '— in tune ✓' : cents > 0 ? '— sharp ↑' : '— flat ↓');
+    el.style.color = Math.abs(cents) <= 15 ? 'var(--term)' : Math.abs(cents) <= 40 ? 'var(--rb-orange)' : 'var(--rb-red)';
+  } else {
+    $('tunerNote').textContent = '—';
+    $('tunerFreq').textContent = 'Listening… sing louder / closer to the mic';
+    $('tunerCents').innerHTML = '&nbsp;';
+    $('needle').style.left = '50%';
+  }
+  if (performance.now() - sing.noteStart >= sing.ex.secPerNote * 1000) finishNote();
+  drawPitchCanvas();
+  sing.raf = requestAnimationFrame(singLoop);
+}
+
+function finishExercise() {
+  sing.running = false;
+  if (sing.raf) cancelAnimationFrame(sing.raf);
+  if (sing.stream) { sing.stream.getTracks().forEach(t => t.stop()); sing.stream = null; }
+  $('singStartBtn').disabled = false;
+  $('singStopBtn').disabled = true;
+  $('tunerNote').textContent = '✓';
+  $('tunerFreq').textContent = 'Exercise complete';
+  const body = $('noteTableBody'); body.innerHTML = '';
+  let inTune = 0, scored = 0, totalAbs = 0;
+  sing.results.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    let verdict = '<span class="pill bad">no pitch</span>';
+    if (r.cents !== null) {
+      scored++; totalAbs += Math.abs(r.cents);
+      const a = Math.abs(r.cents);
+      if (a <= 15) { verdict = '<span class="pill good">in tune ✓</span>'; inTune++; }
+      else if (a <= 40) verdict = '<span class="pill mid">close</span>';
+      else verdict = '<span class="pill bad">off key</span>';
+    }
+    tr.innerHTML = '<td>' + (i + 1) + '</td><td><b>' + r.targetName + '</b></td><td>' + r.sungName + '</td><td>' +
+      (r.cents === null ? '—' : (r.cents > 0 ? '+' : '') + r.cents + '¢') + '</td><td>' + verdict + '</td>';
+    body.appendChild(tr);
+  });
+  $('noteTable').classList.remove('hidden');
+  const avg = scored ? Math.round(totalAbs / scored) : null;
+  const sc = $('singScore');
+  sc.innerHTML =
+    '<div class="box"><b>' + inTune + '/' + sing.results.length + '</b><span>notes in tune (±15¢)</span></div>' +
+    '<div class="box"><b>' + (avg === null ? '—' : avg + '¢') + '</b><span>avg. deviation</span></div>' +
+    '<div class="box"><b>' + (scored ? Math.round(100 * inTune / scored) + '%' : '—') + '</b><span>in-tune rate</span></div>';
+  sc.classList.remove('hidden');
+  $('singFeedbackBtn').classList.remove('hidden');
+  $('singProgress').textContent = '';
+  setSingStatus('Done — ' + inTune + ' of ' + sing.results.length + ' notes in tune. Press GET AI COACHING for tips.');
+  drawPitchCanvas();
+}
+
+function stopSing(silent) {
+  sing.running = false;
+  if (sing.raf) cancelAnimationFrame(sing.raf);
+  if (sing.stream) { sing.stream.getTracks().forEach(t => t.stop()); sing.stream = null; }
+  $('singStartBtn').disabled = false;
+  $('singStopBtn').disabled = true;
+  if (!silent) setSingStatus('Stopped.');
+}
+
+async function getSingFeedback() {
+  if (!sing.results.length) return;
+  const btn = $('singFeedbackBtn'); btn.disabled = true; btn.textContent = '✦ ANALYSING…';
+  setSingStatus('Asking the Pollinations coach…');
+  const lines = sing.results.map((r, i) => 'Note ' + (i + 1) + ' ' + r.targetName + ': sang ' + r.sungName +
+    (r.cents === null ? ' (no pitch detected)' : ', ' + (r.cents > 0 ? '+' : '') + r.cents + ' cents')).join('\n');
+  const inTune = sing.results.filter(r => r.cents !== null && Math.abs(r.cents) <= 15).length;
+  const prompt = 'You are a friendly singing coach. The student just sang the exercise "' + sing.ex.label + '" and a pitch tracker measured each note.\n' +
+    lines + '\n' + inTune + ' of ' + sing.results.length + ' notes were in tune (within 15 cents). ' +
+    'Give short, encouraging coaching in English (max 120 words): 1) what went well, 2) the pattern you see (e.g. consistently sharp/flat, drifting on certain notes, weak on high notes), ' +
+    '3) one concrete practice tip (breathing, a warm-up exercise, or how to hear the target note). Be specific to these numbers, not generic.';
+  try {
+    const fb = await polliText(prompt);
+    $('singFeedback').textContent = fb;
+    setSingStatus('Done — coaching from Pollinations (' + TEXT_MODEL + ', ~$0.0002).');
+  } catch (e) {
+    setSingStatus('AI coaching failed: ' + e.message + ' — the pitch table above still stands.', true);
+  }
+  btn.disabled = false; btn.textContent = '✦ GET AI COACHING';
+}
+
+async function hearExercise() {
+  const ex = EXERCISES[$('exercise').value];
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const now = ctx.currentTime + 0.05;
+  ex.notes.forEach((m, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = midiToFreq(m);
+    const t0 = now + i * ex.secPerNote;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.25, t0 + 0.05);
+    g.gain.setValueAtTime(0.25, t0 + ex.secPerNote - 0.12);
+    g.gain.linearRampToValueAtTime(0, t0 + ex.secPerNote - 0.02);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + ex.secPerNote);
+  });
+  setSingStatus('Playing the melody (' + ex.label + ') — listen, then sing along.');
+}
+</script>
+</body>
+</html>
